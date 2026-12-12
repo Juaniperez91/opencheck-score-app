@@ -971,7 +971,8 @@
 
           <div style="padding:0 20px;">
             <div class="institucional-card">
-              <button class="btn btn-primary" id="btn-institucional-principal" onclick="irA('login')" style="width:100%; margin-bottom:12px;">Iniciar sesión</button>
+              <button class="btn btn-primary" id="btn-institucional-prueba" onclick="abrirPrueba()" style="width:100%; margin-bottom:12px;">Probá OpenCheck gratis, sin registrarte</button>
+              <button class="btn btn-secondary" id="btn-institucional-principal" onclick="irA('login')" style="width:100%; margin-bottom:12px;">Iniciar sesión</button>
               <button class="btn btn-secondary" id="btn-institucional-registro" onclick="irA('registro')" style="width:100%;">Crear cuenta</button>
               <a href="https://play.google.com/store/apps/details?id=com.opencheckscore.app" target="_blank" rel="noopener" style="display:block; text-align:center; margin-top:14px; font-size:12.5px; color:var(--ink-soft); text-decoration:underline;">¿Usás Android? Descargá la app en Google Play</a>
               <p style="text-align:center; font-size:11px; color:var(--ink-soft); margin:10px 0 0; line-height:1.4;">OpenCheck es un servicio privado e independiente. No es una app oficial ni representa a ningún organismo del Estado.</p>
@@ -1400,9 +1401,45 @@
       <div class="fuente-nota" id="res-fechas-datos" style="display:none;"></div>
 
       <div class="res-cob-acciones" id="res-cob-acciones-bottom"></div>
+      <div id="res-prueba-cta" style="display:none;"></div>
       <button class="btn btn-primary" id="btn-pdf-consulta" onclick="descargarPdfConsulta(false)">Descargar informe en PDF</button>
       <button class="btn btn-secondary" id="btn-pdf-compartir" onclick="descargarPdfConsulta(true)" style="margin-top:8px; display:none;">Compartir informe</button>
       <button class="btn btn-secondary" onclick="volverDeResultado()" style="margin-top:8px;">Volver a consultar</button>
+    </div>
+  </div>
+
+  <!-- ===================== PRUEBA SIN REGISTRO ===================== -->
+  <div class="screen" id="screen-prueba">
+    <div class="topbar">
+      <span onclick="irA('institucional')" style="cursor:pointer; font-size:19px; line-height:1;">←</span>
+      <div class="brand-name">Probá OpenCheck</div>
+    </div>
+    <div class="content">
+      <h1 class="page-title">Mirá cómo funciona</h1>
+      <p class="page-sub">Sin registrarte. Elegí una de las dos opciones.</p>
+
+      <div class="section-heading">1. Ver una demo</div>
+      <div class="section-sub">Empresas ficticias con datos de ejemplo. No consulta al BCRA y no tiene límite.</div>
+      <div id="prueba-demo-lista"></div>
+
+      <div class="section-heading" style="margin-top:22px;">2. Consulta real gratis</div>
+      <div class="section-sub">Consultá el CUIT de un cliente real con datos públicos del BCRA. <b id="prueba-restantes-txt">Tenés 2 consultas gratis.</b></div>
+      <div id="prueba-real-form">
+        <div class="field">
+          <label class="field-label">CUIT a consultar</label>
+          <input type="text" class="mono" id="prueba-cuit" placeholder="30-70893479-4" maxlength="13" inputmode="numeric">
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="prueba-tc">
+          <p>Acepto los <a href="https://opencheck.pro/privacidad.html" target="_blank" rel="noopener">Términos y Condiciones</a> y la <a href="https://opencheck.pro/privacidad.html" target="_blank" rel="noopener">Política de Privacidad</a> de OpenCheck.</p>
+        </div>
+        <button class="btn btn-primary" id="btn-prueba-consultar" onclick="consultarPrueba()">Consultar gratis</button>
+        <div class="modal-error" id="prueba-error" style="margin-top:10px;"></div>
+      </div>
+      <div id="prueba-agotada" style="display:none;"></div>
+
+      <div class="section-sub" style="margin-top:18px;">Información orientativa, basada en datos públicos; no en tiempo real. Estas consultas de prueba no se guardan en ningún historial.</div>
+      <button class="btn btn-secondary" onclick="irA('registro')" style="margin-top:12px;">Crear cuenta gratis (10 consultas por mes)</button>
     </div>
   </div>
 
@@ -3939,7 +3976,7 @@ function describirEfectoEnPuntaje(puntos){
 // Se actualiza a mano cada vez que se sube un cambio — sirve para
 // confirmar de un vistazo, desde la pantalla Cuenta, si la app instalada
 // en un dispositivo tiene el código más reciente o quedó desactualizada.
-const VERSION_APP = "2026-11-22-v69-terminos-v11";
+const VERSION_APP = "2026-12-11-v71-prueba-sin-registro";
 
 const state = {
   user: null,
@@ -4366,8 +4403,12 @@ function confirmarChequeEnCobranza(){
   irA("cobranza");
 }
 function volverDeResultado(){
-  const d = state.volverA || "home";
+  const d = state.volverA || (state.user ? "home" : "institucional");
   state.volverA = null;
+  if (state.pruebaActiva){
+    state.pruebaActiva = false;
+    const cta = document.getElementById("res-prueba-cta"); if (cta){ cta.style.display = "none"; cta.innerHTML = ""; }
+  }
   irA(d);
 }
 // Muestra el análisis completo de un librador (sin registrar una consulta nueva): para la administración.
@@ -4890,6 +4931,11 @@ function irACalendario(){
 function irA(pantalla){
   if ((state.modoCobranza || state.modoClienteNuevo) && !["home", "resultado", "cobranza"].includes(pantalla)){ state.modoCobranza = false; state.modoClienteNuevo = false; state.cobChequePendiente = null; state.cliNuevoPendiente = null; }
   if (pantalla !== "resultado" && pantalla !== "home") state.volverA = null;
+  if (pantalla !== "resultado" && state.pruebaActiva){
+    state.pruebaActiva = false;
+    const _c = document.getElementById("res-prueba-cta"); if (_c){ _c.style.display = "none"; _c.innerHTML = ""; }
+    const _p = document.getElementById("btn-pdf-consulta"); if (_p) _p.style.display = "";
+  }
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById("screen-" + pantalla).classList.add("active");
   state.pantallaActual = pantalla;
@@ -5366,8 +5412,26 @@ const PLAY_DESC = {
   2: "50 consultas por mes para toda la empresa, hasta 3 vendedores, cobranzas, informe en PDF.",
   3: "Consultas y vendedores ilimitados, importación y consulta masiva desde Excel."
 };
+// Oferta de prueba gratuita (solo Nivel 1). Google la incluye en la lista de ofertas únicamente si el usuario es elegible.
+const PLAY_OFERTA_PRUEBA = { 1: "prueba-gratis" };
+function playOferta(k, conPrueba){
+  const prod = playProducto(); if (!prod) return null;
+  const base = PLAY_PRODUCTO + "@" + PLAY_PLAN_BASE[k];
+  if (conPrueba && PLAY_OFERTA_PRUEBA[k]){
+    try {
+      const idPrueba = base + "@" + PLAY_OFERTA_PRUEBA[k];
+      const o = (prod.offers || []).find(x => x.id === idPrueba);
+      if (o) return o;
+    } catch(e){}
+  }
+  return prod.getOffer(base);
+}
+function playTienePrueba(k){
+  const o = playOferta(k, true);
+  return !!(o && o.pricingPhases && o.pricingPhases.length > 1 && o.pricingPhases[0].priceMicros === 0);
+}
 function playPrecio(k){
-  const prod = playProducto(); const oferta = prod && prod.getOffer(PLAY_PRODUCTO + "@" + PLAY_PLAN_BASE[k]);
+  const prod = playProducto(); const oferta = playOferta(k, true);
   const fases = oferta && oferta.pricingPhases;
   return fases && fases.length ? fases[fases.length - 1].price : "";
 }
@@ -5405,7 +5469,7 @@ async function playPintarPlanes(){
       else if (actual && k > actual) txt = "Subir a este nivel";
       else if (actual && k < actual) txt = "Cómo bajar a este nivel";
       return `<div style="background:rgba(255,255,255,.12); border-radius:10px; padding:12px; margin-bottom:10px;">
-        <p style="margin:0 0 4px;"><b>Nivel ${k} · ${NIVELES[k].nombre}</b>${precio ? ` — ${htmlSeguro(precio)} por mes` : ""}</p>
+        <p style="margin:0 0 4px;"><b>Nivel ${k} · ${NIVELES[k].nombre}</b>${precio ? ` — ${playTienePrueba(k) && !actual ? "15 días gratis, después " : ""}${htmlSeguro(precio)} por mes` : ""}</p>
         <p style="margin:0 0 10px;">${PLAY_DESC[k]}</p>
         ${actual && k < actual && !bloqueada ? `<p style="margin:0 0 10px; font-size:12px;">Para bajar de nivel, cancelás tu suscripción actual, seguís con tu nivel hasta el final del período pagado y después elegís este.</p>` : ""}
         ${actual && k > actual && !bloqueada ? `<p style="margin:0 0 10px; font-size:12px;">El cambio rige de inmediato. Google Play te muestra el importe antes de confirmar.</p>` : ""}
@@ -5421,7 +5485,7 @@ async function playComprar(nivel){
   if (playEstado.ocupado) return;
   try {
     if (!(await playIniciar())){ mostrarToast("No pudimos conectar con Google Play. Probá de nuevo en un momento."); return; }
-    const prod = playProducto(); const oferta = prod && prod.getOffer(PLAY_PRODUCTO + "@" + PLAY_PLAN_BASE[nivel]);
+    const prod = playProducto(); const oferta = playOferta(nivel, true);
     if (!oferta){ mostrarToast("Ese plan todavía no está disponible."); return; }
     await playCargarSuscripcion();
     const s = playEstado.susc;
@@ -5727,6 +5791,121 @@ function buscarDenuncia(codigoEntidad, numero){
   const key = `${codigoEntidad}_${numero.trim().padStart(8, "0")}`;
   const info = DENUNCIAS_DB[key];
   return info || { denunciado:false };
+}
+
+/* ---- Prueba sin registro: demo (CUITs ficticios) + consultas reales limitadas ----
+   La consulta real corre como siempre en el celular/navegador; el servidor
+   (consulta-prueba) solo decide si a ese dispositivo/IP todavía le queda una. */
+const PRUEBA_PLAY = "https://play.google.com/store/apps/details?id=com.opencheckscore.app";
+function idDispositivoPrueba(){
+  try {
+    let id = localStorage.getItem("oc_dev_prueba");
+    if (!id){
+      id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+      localStorage.setItem("oc_dev_prueba", id);
+    }
+    return id;
+  } catch (e){ return ""; }
+}
+async function pruebaServidor(accion, extra){
+  const q = new URLSearchParams(Object.assign({ accion, d: idDispositivoPrueba(), o: esAppNativaAndroid() ? "app" : "web" }, extra || {}));
+  const r = await fetch(`${API_BASE}/.netlify/functions/consulta-prueba?` + q.toString(), { signal: _senalTimeout(10000) });
+  return await r.json();
+}
+function pruebaCtaFinal(){
+  const play = esAppNativaAndroid() ? "" : `<a href="${PRUEBA_PLAY}" target="_blank" rel="noopener" class="btn btn-secondary" style="display:block; text-align:center; margin-top:8px; text-decoration:none;">Instalá la app en Google Play</a>`;
+  return `<div class="narrativa-box" style="margin-top:6px;"><b>Con una cuenta gratis seguís consultando.</b> Tenés 10 consultas por mes y guardás tu historial. Vos vendé, nosotros vigilamos.</div>
+    <button class="btn btn-primary" onclick="irA('registro')" style="margin-top:10px;">Crear cuenta gratis</button>${play}`;
+}
+function renderPruebaDemo(){
+  const el = document.getElementById("prueba-demo-lista");
+  if (!el || el.dataset.ok) return;
+  el.dataset.ok = "1";
+  el.innerHTML = ["20000000011","20000000022","20000000033","20000000044","20000000055"].filter(c => BCRA_DB[c]).map(c =>
+    `<button class="btn btn-secondary" style="margin-bottom:8px; text-align:left;" onclick="verDemoPrueba('${c}')">${escHtml(BCRA_DB[c].empresa)} <span style="float:right; opacity:.6;">Ver →</span></button>`).join("");
+}
+async function abrirPrueba(){
+  renderPruebaDemo();
+  irA("prueba");
+  const err = document.getElementById("prueba-error"); if (err) err.textContent = "";
+  try {
+    const r = await pruebaServidor("estado");
+    actualizarPruebaEstado(r);
+  } catch (e){ /* si no hay conexión, se verá al consultar */ }
+}
+function actualizarPruebaEstado(r){
+  const txt = document.getElementById("prueba-restantes-txt");
+  const form = document.getElementById("prueba-real-form");
+  const ag = document.getElementById("prueba-agotada");
+  if (!txt || !form || !ag) return;
+  if (r && r.ok){
+    txt.textContent = r.restantes === 1 ? "Te queda 1 consulta gratis." : `Tenés ${r.restantes} consultas gratis.`;
+    form.style.display = ""; ag.style.display = "none";
+  } else if (r && r.motivo === "limite"){
+    txt.textContent = "Ya usaste tus consultas de prueba.";
+    form.style.display = "none"; ag.style.display = ""; ag.innerHTML = pruebaCtaFinal();
+  } else if (r && (r.motivo === "tope" || r.motivo === "apagada")){
+    txt.textContent = "Hoy se agotaron las consultas de prueba. Volvé mañana, o creá tu cuenta gratis.";
+    form.style.display = "none"; ag.style.display = ""; ag.innerHTML = pruebaCtaFinal();
+  }
+}
+function verDemoPrueba(cuit){
+  const datos = BCRA_DB[cuit];
+  if (!datos) return;
+  const resultado = calcularScore(datos);
+  state.cuitResultado = formatearCuit(cuit);
+  prepararResultadoPrueba(true);
+  mostrarResultado(datos, resultado, "", null, "demo");
+  irA("resultado");
+  finalizarResultadoPrueba(true);
+}
+function prepararResultadoPrueba(esDemo){
+  state.volverA = "prueba";
+  state.pruebaActiva = true;
+}
+function finalizarResultadoPrueba(esDemo){
+  ["btn-pdf-consulta","btn-pdf-compartir"].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = "none"; });
+  const cta = document.getElementById("res-prueba-cta");
+  if (cta){
+    cta.style.display = "";
+    cta.innerHTML = (esDemo ? `<div class="narrativa-box">Esto es una <b>demo con datos de ejemplo</b>. Probá ahora una consulta real con el CUIT de un cliente tuyo.</div>` : "") + pruebaCtaFinal();
+  }
+}
+async function consultarPrueba(){
+  const err = document.getElementById("prueba-error");
+  err.textContent = "";
+  const digits = limpiarCuit(document.getElementById("prueba-cuit").value);
+  if (digits.length !== 11){ err.textContent = digits.length === 0 ? "Ingresá un CUIT." : `El CUIT debe tener 11 dígitos exactos (tiene ${digits.length}).`; return; }
+  if (!document.getElementById("prueba-tc").checked){ err.textContent = "Para consultar tenés que aceptar los Términos y la Política de Privacidad."; return; }
+  const btn = document.getElementById("btn-prueba-consultar");
+  btn.disabled = true; btn.textContent = "Consultando…";
+  let reserva = null;
+  try {
+    const r = await pruebaServidor("reservar");
+    if (!r.ok){ actualizarPruebaEstado(r); if (r.motivo === "error") err.textContent = "No pudimos validar tu consulta de prueba. Probá de nuevo en un rato."; return; }
+    reserva = r;
+    let datos;
+    try { datos = await construirDatosLibradorReal(digits); }
+    catch (e){
+      // El BCRA no respondió: no le gastamos la prueba.
+      try { await pruebaServidor("devolver", { id: reserva.id }); } catch (_) {}
+      err.textContent = "El BCRA no respondió. No se descontó tu consulta; probá de nuevo en un momento.";
+      return;
+    }
+    const resultado = calcularScore(datos);
+    state.cuitResultado = formatearCuit(digits);
+    prepararResultadoPrueba(false);
+    mostrarResultado(datos, resultado, "", null, "real");
+    irA("resultado");
+    finalizarResultadoPrueba(false);
+    actualizarPruebaEstado({ ok: reserva.restantes > 0, motivo: reserva.restantes > 0 ? undefined : "limite", restantes: reserva.restantes });
+    document.getElementById("prueba-cuit").value = "";
+  } catch (e){
+    console.warn("[OpenCheck] prueba falló:", e && e.message);
+    err.textContent = "No pudimos conectarnos. Revisá tu conexión y probá de nuevo.";
+  } finally {
+    btn.disabled = false; btn.textContent = "Consultar gratis";
+  }
 }
 
 async function consultarCuit(){
