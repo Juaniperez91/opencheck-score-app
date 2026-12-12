@@ -1408,6 +1408,25 @@
     </div>
   </div>
 
+  <!-- ===================== RECORRIDO DEMO ===================== -->
+  <div class="screen" id="screen-recorrido">
+    <div class="topbar">
+      <span onclick="irA('prueba')" style="cursor:pointer; font-size:19px; line-height:1;">←</span>
+      <div class="brand-name">Recorrido demo</div>
+    </div>
+    <div class="content">
+      <div class="narrativa-box" style="margin-bottom:12px;"><b>Datos ficticios.</b> Así se ve OpenCheck por dentro con una cuenta Premium. Nada de lo que ves acá es real.</div>
+      <div class="ge-tabs" id="rec-tabs">
+        <div class="ge-tab active" data-rec="clientes" onclick="abrirRecorrido('clientes')">Clientes</div>
+        <div class="ge-tab" data-rec="alertas" onclick="abrirRecorrido('alertas')">Alertas</div>
+        <div class="ge-tab" data-rec="calendario" onclick="abrirRecorrido('calendario')">Calendario</div>
+        <div class="ge-tab" data-rec="vendedores" onclick="abrirRecorrido('vendedores')">Vendedores</div>
+      </div>
+      <div id="rec-contenido"></div>
+      <div id="rec-cta" style="margin-top:18px;"></div>
+    </div>
+  </div>
+
   <!-- ===================== PRUEBA SIN REGISTRO ===================== -->
   <div class="screen" id="screen-prueba">
     <div class="topbar">
@@ -1421,6 +1440,8 @@
       <div class="section-heading">1. Ver una demo</div>
       <div class="section-sub">Empresas ficticias con datos de ejemplo. No consulta al BCRA y no tiene límite.</div>
       <div id="prueba-demo-lista"></div>
+
+      <button class="btn btn-secondary" onclick="abrirRecorrido('clientes')" style="margin-top:12px;">Recorrer la app completa (demo): clientes, alertas, calendario y vendedores</button>
 
       <div class="section-heading" style="margin-top:22px;">2. Consulta real gratis</div>
       <div class="section-sub">Consultá el CUIT de un cliente real con datos públicos del BCRA. <b id="prueba-restantes-txt">Tenés 2 consultas gratis.</b></div>
@@ -3976,7 +3997,7 @@ function describirEfectoEnPuntaje(puntos){
 // Se actualiza a mano cada vez que se sube un cambio — sirve para
 // confirmar de un vistazo, desde la pantalla Cuenta, si la app instalada
 // en un dispositivo tiene el código más reciente o quedó desactualizada.
-const VERSION_APP = "2026-12-11-v71-prueba-sin-registro";
+const VERSION_APP = "2026-12-12-v72-prueba-recorrido";
 
 const state = {
   user: null,
@@ -5906,6 +5927,63 @@ async function consultarPrueba(){
   } finally {
     btn.disabled = false; btn.textContent = "Consultar gratis";
   }
+}
+
+/* ---- Recorrido demo (todo ficticio, no toca la base de datos) ---- */
+function abrirRecorrido(tab){
+  tab = tab || "clientes";
+  if (state.pantallaActual !== "recorrido") irA("recorrido");
+  document.querySelectorAll("#rec-tabs .ge-tab").forEach(t => t.classList.toggle("active", t.dataset.rec === tab));
+  const c = document.getElementById("rec-contenido");
+  const fmt = n => formatearPesos(n);
+  const dia = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+  const MESES = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
+  const cat = (t, col) => `<span class="chq-cat" style="background:${col}">${t}</span>`;
+  let h = "";
+  if (tab === "clientes"){
+    h = `<div class="field-hint" style="margin:0 0 10px;">Agrupá los cheques por cliente, mirá su exposición y ponele un tope. Los clientes con CUIT propio quedan en monitoreo.</div>
+    <div class="hist-row"><div class="hist-top"><span>Ferretería Demo S.R.L.</span><span class="tag">6 cheques</span></div>
+      <div class="hist-mid">CUIT propio: 30-00000000-1 · 🔔 en monitoreo</div>
+      <div class="hist-mid">Exposición ${fmt(4800000)} de ${fmt(6000000)}</div></div>
+    <div class="hist-row"><div class="hist-top"><span>Distribuidora Ejemplo S.A.</span><span class="tag">3 cheques</span></div>
+      <div class="hist-mid">CUIT propio: 30-00000000-2 · 🔔 en monitoreo</div>
+      <div class="hist-mid" style="color:#A63D3D; font-weight:700;">⚠️ Superó el tope · Exposición ${fmt(7200000)} de ${fmt(5000000)}</div></div>
+    <div class="hist-row"><div class="hist-top"><span>Taller Ficticio</span><span class="tag">1 cheque</span></div>
+      <div class="hist-mid">Sin CUIT propio · cargalo para monitorearlo</div></div>`;
+  } else if (tab === "alertas"){
+    h = `<div class="field-hint" style="margin:0 0 12px;">Vigilamos a los libradores de tus cheques y de tus clientes, y te avisamos cuando algo cambia.</div>
+    <div class="alerta-card mala"><div class="alerta-titulo">📉 Empeoró la situación de Empresa Demo C</div><div class="alerta-detalle">Pasó de puntaje 74 a 57 (riesgo medio-alto). Tenés 2 cheques abiertos de este librador.</div><div class="alerta-pie"><span>CUIT 20-00000000-3 · demo</span></div></div>
+    <div class="alerta-card mala"><div class="alerta-titulo">⛔ Cheque rechazado nuevo: Distribuidora Ejemplo S.A.</div><div class="alerta-detalle">El BCRA informa un cheque rechazado por falta de fondos en las últimas semanas.</div><div class="alerta-pie"><span>CUIT 30-00000000-2 · demo</span></div></div>
+    <div class="alerta-card"><div class="alerta-titulo">📈 Subió la deuda de Taller Ficticio</div><div class="alerta-detalle">El endeudamiento bancario aumentó en el último período informado.</div><div class="alerta-pie"><span>CUIT 20-00000000-4 · demo</span></div></div>
+    <div class="alerta-card buena"><div class="alerta-titulo">📈 Mejoró la situación de Empresa Demo B</div><div class="alerta-detalle">Pasó de situación 2 a situación 1.</div><div class="alerta-pie"><span>CUIT 20-00000000-2 · demo</span></div></div>`;
+  } else if (tab === "calendario"){
+    const it = (n, tipo, tit, det, m, cls) => { const d = dia(n); return `<div class="cal-item ${cls||""}"><div class="cal-fecha"><b>${d.getDate()}</b><span>${MESES[d.getMonth()]}</span></div><div class="cal-cuerpo"><span class="cal-tipo ${tipo==="FACTURA"?"f":""}">${tipo}</span>${tit}<small>${det}</small></div><div class="cal-monto">${fmt(m)}</div></div>`; };
+    h = `<div class="ge-kpis"><div class="ge-kpi"><b>${fmt(5350000)}</b><span>a cobrar en 30 días</span></div><div class="ge-kpi"><b>${fmt(900000)}</b><span>vencido sin cobrar</span></div></div>
+    <div class="ge-aviso">Tenés cobros vencidos. Marcá el estado de cada cheque (cobrado, depositado, endosado o rechazado) y reclamá las facturas.</div>
+    <div class="cal-grupo"><span>Vencido</span><b>${fmt(900000)}</b></div>
+    ${it(-3,"CHEQUE","Taller Ficticio","Cheque N° 00012345",900000)}
+    <div class="cal-grupo"><span>Esta semana</span><b>${fmt(1850000)}</b></div>
+    ${it(2,"CHEQUE","Ferretería Demo S.R.L.","Cheque N° 00054321",1200000)}
+    ${it(5,"FACTURA","Distribuidora Ejemplo S.A.","Factura B 0001-00000123",650000)}
+    <div class="cal-grupo"><span>Próximas semanas</span><b>${fmt(3500000)}</b></div>
+    ${it(14,"CHEQUE","Empresa Demo A","Cheque N° 00077777",2000000)}
+    ${it(26,"CHEQUE","Empresa Demo B","Cheque N° 00088888",1500000)}
+    <div class="field-hint" style="margin-top:10px;">Te avisamos con una notificación en el celular cuando un cheque está por vencer.</div>`;
+  } else {
+    h = `<div class="field-hint" style="margin:0 0 10px;">Tus vendedores de calle cargan lo que cobran desde su celular y vos lo aprobás, lo modificás o lo rechazás. También pueden proponerte clientes nuevos, ya analizados por OpenCheck.</div>
+    <div class="hist-row cob-alerta" style="margin-bottom:12px;"><div class="hist-top"><span>Cobranzas y clientes nuevos</span><span class="tag">3 por resolver</span></div>
+      <div class="hist-mid">Lo que declaran y proponen tus vendedores de calle.</div></div>
+    <div class="cob-card"><div class="cob-top"><span>Vendedor Demo 1 · Ferretería Demo S.R.L.</span><span class="tag">Pendiente</span></div>
+      <div class="cob-sub">Cheques ${fmt(3000000)} (2) · Efectivo ${fmt(500000)} · Total ${fmt(3500000)}</div>
+      <div class="cob-acciones"><button class="btn btn-primary" onclick="mostrarToast('Demo: acá aprobarías la cobranza')">Aprobar</button><button class="btn btn-secondary" onclick="mostrarToast('Demo: acá la modificarías')">Modificar</button><button class="btn btn-secondary" onclick="mostrarToast('Demo: acá la rechazarías')">Rechazar</button></div></div>
+    <div class="cob-card"><div class="cob-top"><span>Cliente nuevo propuesto: Panadería Ficticia</span>${cat("Riesgo bajo","#2E8B57")}</div>
+      <div class="cob-sub">Propuesto por Vendedor Demo 2 · puntaje 82/100</div>
+      <div class="cob-acciones"><button class="btn btn-primary" onclick="mostrarToast('Demo: acá lo aprobarías')">Aprobar cliente</button><button class="btn btn-secondary" onclick="mostrarToast('Demo: acá lo rechazarías')">Rechazar</button></div></div>`;
+  }
+  c.innerHTML = h;
+  const play = esAppNativaAndroid() ? "" : `<a href="${PRUEBA_PLAY}" target="_blank" rel="noopener" class="btn btn-secondary" style="display:block; text-align:center; margin-top:8px; text-decoration:none;">Instalá la app en Google Play</a>`;
+  document.getElementById("rec-cta").innerHTML = `<div class="narrativa-box"><b>Todo esto lo tenés con tu cuenta.</b> Creala gratis y probá las consultas. Vos vendé, nosotros vigilamos.</div><button class="btn btn-primary" onclick="irA('registro')" style="margin-top:10px;">Crear cuenta gratis</button>${play}`;
+  window.scrollTo(0, 0);
 }
 
 async function consultarCuit(){
