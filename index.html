@@ -3016,7 +3016,8 @@ const BCRA_DB_RAW = {
     historialMontoEnMora:[0,0,0,0,0,0,0,0,0,0,0,0,0.4,0.8,1.2,1.6,2.0,2.4,2.8,3.2,3.6,4.0,4.4,4.8]
   },
   "20000000055": {
-    empresa:"Empresa Demo E", antiguedadCuitAnios:3, rechazosSinFondos6m:1, rechazosSinFondos6a12m:0, rechazosSinFondos12a24m:0, rechazosDefectosFormales6m:0, rechazosDefectosFormales6a12m:0, rechazosDefectosFormales12a24m:0,
+    empresa:"Empresa Demo E", antiguedadCuitAnios:3, rechazosSinFondos6m:1,
+    detalleRechazos:[{nroCheque:"00012345", entidad:"Banco Galicia", fechaRechazo:new Date(Date.now()-60*864e5).toISOString().slice(0,10), monto:850000, causal:"Sin fondos suficientes", esSinFondos:true, chequePagado:false, fechaPago:null, multaPaga:false, fechaPagoMulta:null, enRevision:false, procesoJudicial:false, mesesDesdeRechazo:2}], rechazosSinFondos6a12m:0, rechazosSinFondos12a24m:0, rechazosDefectosFormales6m:0, rechazosDefectosFormales6a12m:0, rechazosDefectosFormales12a24m:0,
     entidades:[
       {nombre:"Banco de la Nación Argentina", situacion:3, monto:2500000, diasAtraso:95},
       {nombre:"Banco Galicia", situacion:2, monto:1500000, diasAtraso:40},
@@ -4005,7 +4006,7 @@ function describirEfectoEnPuntaje(puntos){
 // Se actualiza a mano cada vez que se sube un cambio — sirve para
 // confirmar de un vistazo, desde la pantalla Cuenta, si la app instalada
 // en un dispositivo tiene el código más reciente o quedó desactualizada.
-const VERSION_APP = "2026-12-12-v73-demo-completo";
+const VERSION_APP = "2026-12-12-v74-demo-completo";
 
 const state = {
   user: null,
@@ -5964,10 +5965,10 @@ function abrirRecorrido(tab){
       <div class="hist-mid">Sin CUIT propio · cargalo para monitorearlo</div></div>`;
   } else if (tab === "alertas"){
     h = `<div class="field-hint" style="margin:0 0 12px;">Vigilamos a los libradores de tus cheques y de tus clientes, y te avisamos cuando algo cambia.</div>
-    <div class="alerta-card mala"><div class="alerta-titulo">📉 Empeoró la situación de Empresa Demo C</div><div class="alerta-detalle">Pasó de puntaje 74 a 57 (riesgo medio-alto). Tenés 2 cheques abiertos de este librador.</div><div class="alerta-pie"><span>CUIT 20-00000000-3 · demo</span></div></div>
+    <div class="alerta-card mala"><div class="alerta-titulo">📉 Empeoró la situación BCRA de Empresa Demo C</div><div class="alerta-detalle">Pasó de situación 1 a situación 2 en el BCRA. Tenés 2 cheques abiertos de este librador.</div><div class="alerta-pie"><span>CUIT 20-00000000-3 · demo</span></div></div>
     <div class="alerta-card mala"><div class="alerta-titulo">⛔ Cheque rechazado nuevo: Distribuidora Ejemplo S.A.</div><div class="alerta-detalle">El BCRA informa un cheque rechazado por falta de fondos en las últimas semanas.</div><div class="alerta-pie"><span>CUIT 30-00000000-2 · demo</span></div></div>
-    <div class="alerta-card"><div class="alerta-titulo">📈 Subió la deuda de Taller Ficticio</div><div class="alerta-detalle">El endeudamiento bancario aumentó en el último período informado.</div><div class="alerta-pie"><span>CUIT 20-00000000-4 · demo</span></div></div>
-    <div class="alerta-card buena"><div class="alerta-titulo">📈 Mejoró la situación de Empresa Demo B</div><div class="alerta-detalle">Pasó de situación 2 a situación 1.</div><div class="alerta-pie"><span>CUIT 20-00000000-2 · demo</span></div></div>`;
+    <div class="alerta-card"><div class="alerta-titulo">📈 Saltó la deuda de Taller Ficticio</div><div class="alerta-detalle">Su deuda bancaria subió más de 30% respecto del período anterior.</div><div class="alerta-pie"><span>CUIT 20-00000000-4 · demo</span></div></div>
+    <div class="alerta-card buena"><div class="alerta-titulo">📈 Mejoró la situación BCRA de Empresa Demo B</div><div class="alerta-detalle">Pasó de situación 2 a situación 1.</div><div class="alerta-pie"><span>CUIT 20-00000000-2 · demo</span></div></div>`;
   } else if (tab === "calendario"){
     const it = (n, tipo, tit, det, m, cls) => { const d = dia(n); return `<div class="cal-item ${cls||""}"><div class="cal-fecha"><b>${d.getDate()}</b><span>${MESES[d.getMonth()]}</span></div><div class="cal-cuerpo"><span class="cal-tipo ${tipo==="FACTURA"?"f":""}">${tipo}</span>${tit}<small>${det}</small></div><div class="cal-monto">${fmt(m)}</div></div>`; };
     h = `<div class="ge-kpis"><div class="ge-kpi"><b>${fmt(5350000)}</b><span>a cobrar en 30 días</span></div><div class="ge-kpi"><b>${fmt(900000)}</b><span>vencido sin cobrar</span></div></div>
@@ -6054,10 +6055,10 @@ function _demoSeed(){
   mov(2, "factura", 900000, -15, "Factura B 0001-00000103", _demoDia(15)); mov(3, "factura", 450000, -6, "Factura B 0001-00000104", _demoDia(8));
   mov(4, "factura", 3000000, -12, "Factura A 0002-00000450", _demoDia(18)); mov(4, "pago", 1000000, -4, "Cheque cobrado");
   _demoDB.alertas.push(
-    { id: _demoId("demo-al"), usuario_id: uid, tipo: "situacion_empeora", titulo: "Empeoró la situación de " + BCRA_DB[demoCuits[2]].empresa, detalle: "Bajó su puntaje y pasó a un riesgo mayor. Tenés 1 cheque abierto de este librador.", cuit: demoCuits[2], creada_en: _demoIso(-1, 8), leida: false },
+    { id: _demoId("demo-al"), usuario_id: uid, tipo: "situacion_empeora", titulo: "Empeoró la situación BCRA de " + BCRA_DB[demoCuits[2]].empresa, detalle: "Pasó de situación 1 a situación 2 en la Central de Deudores del BCRA. Tenés 1 cheque abierto de este librador.", cuit: demoCuits[2], creada_en: _demoIso(-1, 8), leida: false },
     { id: _demoId("demo-al"), usuario_id: uid, tipo: "cheque_rechazado_nuevo", titulo: "Cheque rechazado nuevo: " + BCRA_DB[demoCuits[1]].empresa, detalle: "El BCRA informa un cheque rechazado por falta de fondos en las últimas semanas.", cuit: demoCuits[1], creada_en: _demoIso(-3, 8), leida: false },
-    { id: _demoId("demo-al"), usuario_id: uid, tipo: "deuda_salta", titulo: "Subió la deuda de " + BCRA_DB[demoCuits[3]].empresa, detalle: "El endeudamiento bancario aumentó en el último período informado.", cuit: demoCuits[3], creada_en: _demoIso(-6, 8), leida: true },
-    { id: _demoId("demo-al"), usuario_id: uid, tipo: "situacion_mejora", titulo: "Mejoró la situación de " + BCRA_DB[demoCuits[0]].empresa, detalle: "Pasó de situación 2 a situación 1.", cuit: demoCuits[0], creada_en: _demoIso(-9, 8), leida: true });
+    { id: _demoId("demo-al"), usuario_id: uid, tipo: "deuda_salta", titulo: "Saltó la deuda de " + BCRA_DB[demoCuits[3]].empresa, detalle: "Su deuda bancaria subió más de 30% respecto del período anterior informado por el BCRA.", cuit: demoCuits[3], creada_en: _demoIso(-6, 8), leida: true },
+    { id: _demoId("demo-al"), usuario_id: uid, tipo: "situacion_mejora", titulo: "Mejoró la situación BCRA de " + BCRA_DB[demoCuits[0]].empresa, detalle: "Pasó de situación 2 a situación 1.", cuit: demoCuits[0], creada_en: _demoIso(-9, 8), leida: true });
   const chq = (i, banco, num, venc, monto) => { const d = BCRA_DB[demoCuits[i]], r = calcularScore(d); return { razon_social: d.empresa, cuit: demoCuits[i], banco, numero: num, vencimiento: _demoDia(venc), monto, categoria: r.categoria, denunciado: false }; };
   _demoDB.cobranzas.push(
     { id: _demoId("demo-cob"), cliente_id: cl[0].id, cliente_nombre: cl[0].nombre, vendedor_nombre: "Vendedor Demo 1", estado: "pendiente", creado_en: _demoIso(0, 8), monto_cheques: 3000000, cant_cheques: 2, monto_efectivo: 500000, cheques: [chq(0, "7", "00061001", 12, 1800000), chq(1, "285", "00061002", 30, 1200000)], nota: "Pagó en el local", editada: false },
